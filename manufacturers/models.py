@@ -73,10 +73,22 @@ class Manufacturer(models.Model):
         return self.name
 
 class DeviceQuality(models.Model):
+    COLOR_CHOICES = [
+        ('emerald', 'Emerald'),
+        ('blue', 'Blue'),
+        ('green', 'Green'),
+        ('yellow', 'Yellow'),
+        ('orange', 'Orange'),
+        ('purple', 'Purple'),
+        ('red', 'Red'),
+        ('gray', 'Gray'),
+    ]
+    
     id = models.CharField(max_length=50, primary_key=True)
     value = models.CharField(max_length=100, unique=True)
     label = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    color = models.CharField(max_length=20, choices=COLOR_CHOICES, default='gray')
     is_active = models.BooleanField(default=True)
     display_order = models.IntegerField(default=0)
     created_date = models.DateTimeField(default=timezone.now)

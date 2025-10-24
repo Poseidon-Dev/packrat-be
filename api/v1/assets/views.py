@@ -126,6 +126,24 @@ class AssetViewSet(viewsets.ModelViewSet):
     ordering_fields = ['created_date', 'updated_date', 'name', 'asset_tag']
     ordering = ['-created_date']
 
+    def update(self, request, *args, **kwargs):
+        print(f"=== ASSET UPDATE DEBUG ===")
+        print(f"Asset ID: {kwargs.get('pk')}")
+        print(f"Request data: {request.data}")
+        
+        # Get the current asset
+        instance = self.get_object()
+        print(f"Current asset data: {instance.__dict__}")
+        
+        # Call the parent update method
+        response = super().update(request, *args, **kwargs)
+        
+        # Get the updated asset
+        updated_instance = self.get_object()
+        print(f"Updated asset data: {updated_instance.__dict__}")
+        
+        return response
+
     @action(detail=False, methods=['get'])
     def types_with_counts(self, request):
         """Get all asset types with their counts"""

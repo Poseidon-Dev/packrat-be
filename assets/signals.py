@@ -34,6 +34,11 @@ FIELD_DISPLAY_NAMES = {
 
 @receiver(pre_save, sender=Asset)
 def asset_pre_save(sender, instance, **kwargs):
+    print(f"=== ASSET PRE_SAVE SIGNAL ===")
+    print(f"Asset ID: {instance.pk}")
+    print(f"Is adding: {instance._state.adding}")
+    print(f"Instance data: {instance.__dict__}")
+    
     # Store original values for audit trail
     store_original_values(instance, AUDITABLE_FIELDS)
     """
@@ -46,39 +51,44 @@ def asset_pre_save(sender, instance, **kwargs):
     - If no warranty_expiry, calculate from today + model default warranty duration
     - If no asset_tag, use serial_number
     """
-    # Only process if this is a new asset or certain fields are being updated
+    # Always process coupling logic for both new and existing assets
+    # For new assets: set defaults
+    # For existing assets: maintain coupling relationships
+    
+    # Set manufacturer from asset_model (always maintain coupling)
+    if instance.asset_model:
+        try:
+            from manufacturers.models import Manufacturer
+            # Get manufacturer from the model
+            manufacturer = Manufacturer.objects.get(id=instance.asset_model.manufacturer_id)
+            instance.manufacturer = manufacturer
+            print(f"Asset: Set manufacturer from model: {manufacturer}")
+        except Exception as e:
+            print(f"Asset: Could not set manufacturer: {e}")
+    
+    # Set default device_quality if not set
+    if not instance.device_quality:
+        try:
+            from manufacturers.models import DeviceQuality
+            default_quality = DeviceQuality.objects.filter(is_active=True).first()
+            if default_quality:
+                instance.device_quality = default_quality
+                print(f"Asset: Set device_quality to default: {default_quality.label}")
+        except Exception as e:
+            print(f"Asset: Could not set device_quality: {e}")
+    
+    # If employee assigned, change business unit to employee business unit (always maintain coupling)
+    if instance.assigned_to:
+        try:
+            employee = Employee.objects.get(id=instance.assigned_to.id)
+            if employee.business_unit:
+                instance.business_unit = employee.business_unit
+                print(f"Asset: Set business_unit to employee's business unit: {employee.business_unit}")
+        except Employee.DoesNotExist:
+            print(f"Asset: Employee {instance.assigned_to} not found")
+    
+    # Only set defaults for new assets
     if not instance.pk or instance._state.adding:
-        # Set manufacturer from asset_model
-        if instance.asset_model and not instance.manufacturer:
-            try:
-                from manufacturers.models import Manufacturer
-                # Get manufacturer from the model
-                manufacturer = Manufacturer.objects.get(id=instance.asset_model.manufacturer_id)
-                instance.manufacturer = manufacturer
-                print(f"Asset: Set manufacturer from model: {manufacturer}")
-            except Exception as e:
-                print(f"Asset: Could not set manufacturer: {e}")
-        
-        # Set default device_quality if not set
-        if not instance.device_quality:
-            try:
-                from manufacturers.models import DeviceQuality
-                default_quality = DeviceQuality.objects.filter(is_active=True).first()
-                if default_quality:
-                    instance.device_quality = default_quality
-                    print(f"Asset: Set device_quality to default: {default_quality.label}")
-            except Exception as e:
-                print(f"Asset: Could not set device_quality: {e}")
-        # If employee assigned, change business unit to employee business unit
-        if instance.assigned_to:
-            try:
-                employee = Employee.objects.get(id=instance.assigned_to.id)
-                if employee.business_unit:
-                    instance.business_unit = employee.business_unit
-                    print(f"Asset: Set business_unit to employee's business unit: {employee.business_unit}")
-            except Employee.DoesNotExist:
-                print(f"Asset: Employee {instance.assigned_to} not found")
-        
         # If no cost, use model default pricing
         if not instance.cost or instance.cost == 0:
             if instance.asset_model_id:

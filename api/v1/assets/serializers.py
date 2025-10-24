@@ -58,6 +58,13 @@ class AssetSerializer(serializers.ModelSerializer):
     assigned_to_last_name = serializers.CharField(source='assigned_to.last_name', read_only=True)
     assigned_to_email = serializers.CharField(source='assigned_to.email', read_only=True)
     
+    # Explicit writable fields for updates
+    asset_model_id = serializers.CharField(write_only=True, required=False)
+    assigned_to_id = serializers.CharField(write_only=True, required=False)
+    business_unit_id = serializers.CharField(write_only=True, required=False)
+    manufacturer_id = serializers.CharField(write_only=True, required=False)
+    device_quality_id = serializers.CharField(write_only=True, required=False)
+    
     # Full related objects for complete detail view (read-only)
     manufacturer_detail = serializers.SerializerMethodField()
     asset_model_detail = serializers.SerializerMethodField()
@@ -106,6 +113,7 @@ class AssetSerializer(serializers.ModelSerializer):
                 'label': obj.device_quality.label,
                 'value': obj.device_quality.value,
                 'description': obj.device_quality.description,
+                'color': obj.device_quality.color,
                 'is_active': obj.device_quality.is_active
             }
         return None
@@ -124,11 +132,136 @@ class AssetSerializer(serializers.ModelSerializer):
                 'business_unit': obj.assigned_to.business_unit.id if obj.assigned_to.business_unit else None,
                 'is_active': obj.assigned_to.is_active
             }
-        return None
+            return None
     
+    def create(self, validated_data):
+        # Handle ID fields by converting them to proper foreign key assignments
+        asset_model_id = validated_data.pop('asset_model_id', None)
+        assigned_to_id = validated_data.pop('assigned_to_id', None)
+        business_unit_id = validated_data.pop('business_unit_id', None)
+        manufacturer_id = validated_data.pop('manufacturer_id', None)
+        device_quality_id = validated_data.pop('device_quality_id', None)
+        
+        asset = Asset.objects.create(**validated_data)
+        
+        # Set foreign key relationships by resolving the IDs
+        if asset_model_id:
+            try:
+                from assets.models import AssetModel
+                asset_model = AssetModel.objects.get(id=asset_model_id)
+                asset.asset_model = asset_model
+                print(f"Serializer: Set asset_model to {asset_model.name} (ID: {asset_model.id})")
+            except AssetModel.DoesNotExist:
+                print(f"Serializer: AssetModel {asset_model_id} not found")
+        
+        if assigned_to_id:
+            try:
+                from employees.models import Employee
+                employee = Employee.objects.get(id=assigned_to_id)
+                asset.assigned_to = employee
+                print(f"Serializer: Set assigned_to to {employee.first_name} {employee.last_name} (ID: {employee.id})")
+            except Employee.DoesNotExist:
+                print(f"Serializer: Employee {assigned_to_id} not found")
+        
+        if business_unit_id:
+            try:
+                from business_units.models import BusinessUnit
+                business_unit = BusinessUnit.objects.get(id=business_unit_id)
+                asset.business_unit = business_unit
+                print(f"Serializer: Set business_unit to {business_unit.name} (ID: {business_unit.id})")
+            except BusinessUnit.DoesNotExist:
+                print(f"Serializer: BusinessUnit {business_unit_id} not found")
+        
+        if manufacturer_id:
+            try:
+                from manufacturers.models import Manufacturer
+                manufacturer = Manufacturer.objects.get(id=manufacturer_id)
+                asset.manufacturer = manufacturer
+                print(f"Serializer: Set manufacturer to {manufacturer.name} (ID: {manufacturer.id})")
+            except Manufacturer.DoesNotExist:
+                print(f"Serializer: Manufacturer {manufacturer_id} not found")
+        
+        if device_quality_id:
+            try:
+                from manufacturers.models import DeviceQuality
+                device_quality = DeviceQuality.objects.get(id=device_quality_id)
+                asset.device_quality = device_quality
+                print(f"Serializer: Set device_quality to {device_quality.label} (ID: {device_quality.id})")
+            except DeviceQuality.DoesNotExist:
+                print(f"Serializer: DeviceQuality {device_quality_id} not found")
+        
+        asset.save()
+        return asset
+    
+    def update(self, instance, validated_data):
+        # Handle ID fields by converting them to proper foreign key assignments
+        asset_model_id = validated_data.pop('asset_model_id', None)
+        assigned_to_id = validated_data.pop('assigned_to_id', None)
+        business_unit_id = validated_data.pop('business_unit_id', None)
+        manufacturer_id = validated_data.pop('manufacturer_id', None)
+        device_quality_id = validated_data.pop('device_quality_id', None)
+        
+        # Update the instance with the remaining fields
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        
+        # Set foreign key relationships by resolving the IDs
+        if asset_model_id is not None:
+            try:
+                from assets.models import AssetModel
+                asset_model = AssetModel.objects.get(id=asset_model_id)
+                instance.asset_model = asset_model
+                print(f"Serializer: Set asset_model to {asset_model.name} (ID: {asset_model.id})")
+            except AssetModel.DoesNotExist:
+                print(f"Serializer: AssetModel {asset_model_id} not found")
+        
+        if assigned_to_id is not None:
+            try:
+                from employees.models import Employee
+                employee = Employee.objects.get(id=assigned_to_id)
+                instance.assigned_to = employee
+                print(f"Serializer: Set assigned_to to {employee.first_name} {employee.last_name} (ID: {employee.id})")
+            except Employee.DoesNotExist:
+                print(f"Serializer: Employee {assigned_to_id} not found")
+        
+        if business_unit_id is not None:
+            try:
+                from business_units.models import BusinessUnit
+                business_unit = BusinessUnit.objects.get(id=business_unit_id)
+                instance.business_unit = business_unit
+                print(f"Serializer: Set business_unit to {business_unit.name} (ID: {business_unit.id})")
+            except BusinessUnit.DoesNotExist:
+                print(f"Serializer: BusinessUnit {business_unit_id} not found")
+        
+        if manufacturer_id is not None:
+            try:
+                from manufacturers.models import Manufacturer
+                manufacturer = Manufacturer.objects.get(id=manufacturer_id)
+                instance.manufacturer = manufacturer
+                print(f"Serializer: Set manufacturer to {manufacturer.name} (ID: {manufacturer.id})")
+            except Manufacturer.DoesNotExist:
+                print(f"Serializer: Manufacturer {manufacturer_id} not found")
+        
+        if device_quality_id is not None:
+            try:
+                from manufacturers.models import DeviceQuality
+                device_quality = DeviceQuality.objects.get(id=device_quality_id)
+                instance.device_quality = device_quality
+                print(f"Serializer: Set device_quality to {device_quality.label} (ID: {device_quality.id})")
+            except DeviceQuality.DoesNotExist:
+                print(f"Serializer: DeviceQuality {device_quality_id} not found")
+        
+        instance.save()
+        return instance
+        
     class Meta:
         model = Asset
         fields = '__all__'
+        extra_kwargs = {
+            'id': {'read_only': True},  # ID should not be writable in updates
+            'name': {'required': False},  # Allow updates without name
+            'asset_tag': {'required': False},  # Allow updates without asset_tag
+        }
 
 # Dashboard-specific serializers
 class AssetTypeWithCountSerializer(serializers.ModelSerializer):

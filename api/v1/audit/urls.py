@@ -1,10 +1,9 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import AuditTrailViewSet, AlertViewSet
+from .views import AuditTrailViewSet
 
 router = DefaultRouter()
-router.register(r'audit-trail', AuditTrailViewSet)
-router.register(r'alerts', AlertViewSet)
+router.register(r'audit-trails', AuditTrailViewSet)
 
 urlpatterns = [
     path('', include(router.urls)),

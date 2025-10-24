@@ -58,14 +58,14 @@ class AssetSerializer(serializers.ModelSerializer):
     assigned_to_last_name = serializers.CharField(source='assigned_to.last_name', read_only=True)
     assigned_to_email = serializers.CharField(source='assigned_to.email', read_only=True)
     
-    # Full related objects for complete detail view
-    manufacturer = serializers.SerializerMethodField()
-    asset_model = serializers.SerializerMethodField()
-    business_unit = serializers.SerializerMethodField()
-    device_quality = serializers.SerializerMethodField()
-    assigned_to = serializers.SerializerMethodField()
+    # Full related objects for complete detail view (read-only)
+    manufacturer_detail = serializers.SerializerMethodField()
+    asset_model_detail = serializers.SerializerMethodField()
+    business_unit_detail = serializers.SerializerMethodField()
+    device_quality_detail = serializers.SerializerMethodField()
+    assigned_to_detail = serializers.SerializerMethodField()
     
-    def get_manufacturer(self, obj):
+    def get_manufacturer_detail(self, obj):
         if obj.manufacturer:
             return {
                 'id': obj.manufacturer.id,
@@ -76,7 +76,7 @@ class AssetSerializer(serializers.ModelSerializer):
             }
         return None
     
-    def get_asset_model(self, obj):
+    def get_asset_model_detail(self, obj):
         if obj.asset_model:
             return {
                 'id': obj.asset_model.id,
@@ -88,7 +88,7 @@ class AssetSerializer(serializers.ModelSerializer):
             }
         return None
     
-    def get_business_unit(self, obj):
+    def get_business_unit_detail(self, obj):
         if obj.business_unit:
             return {
                 'id': obj.business_unit.id,
@@ -99,7 +99,7 @@ class AssetSerializer(serializers.ModelSerializer):
             }
         return None
     
-    def get_device_quality(self, obj):
+    def get_device_quality_detail(self, obj):
         if obj.device_quality:
             return {
                 'id': obj.device_quality.id,
@@ -110,7 +110,7 @@ class AssetSerializer(serializers.ModelSerializer):
             }
         return None
     
-    def get_assigned_to(self, obj):
+    def get_assigned_to_detail(self, obj):
         if obj.assigned_to:
             return {
                 'id': obj.assigned_to.id,

@@ -2,7 +2,8 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.pagination import PageNumberPagination
-from django_filters.rest_framework import DjangoFilterBackend, FilterSet, CharFilter
+from django_filters.rest_framework import DjangoFilterBackend, FilterSet, CharFilter, NumberFilter
+from django_filters import Filter
 from django.db.models.functions import Coalesce
 from django.db.models import Count, Subquery, OuterRef, IntegerField, Q
 from assets.models import Asset, AssetType, AssetTypeGroup, AssetStatus, AssetStatusGrouping, AssetModel, AccessoryType, AccessoryGrouping
@@ -18,13 +19,102 @@ class CustomPageNumberPagination(PageNumberPagination):
     page_size_query_param = 'page_size'  # Allow client to override page size
     max_page_size = 1000  # Maximum page size allowed
 
+class NormalizedAssetTypeFilter(Filter):
+    def filter(self, qs, value):
+        if value:
+            # Normalize the input: convert spaces to underscores and make lowercase
+            normalized_value = value.replace(' ', '_').lower()
+            return qs.filter(asset_model__asset_type__value__iexact=normalized_value)
+        return qs
+
 class AssetFilterSet(FilterSet):
+    # Basic filters - case insensitive
     status = CharFilter(field_name='status', lookup_expr='iexact')
-    asset_model__asset_type__value = CharFilter(field_name='asset_model__asset_type__value', lookup_expr='iexact')
+    asset_model = CharFilter(field_name='asset_model', lookup_expr='exact')
+    asset_model__asset_type__value = NormalizedAssetTypeFilter()
+    
+    # Asset type filters - case insensitive
+    asset_model__asset_type__value__icontains = CharFilter(field_name='asset_model__asset_type__value', lookup_expr='icontains')
+    asset_model__asset_type__value__not_icontains = CharFilter(field_name='asset_model__asset_type__value', lookup_expr='not_icontains')
+    asset_model__asset_type__value__ne = CharFilter(field_name='asset_model__asset_type__value', lookup_expr='ne')
+    asset_model__asset_type__value__in = CharFilter(field_name='asset_model__asset_type__value', lookup_expr='in')
+    asset_model__asset_type__value__not_in = CharFilter(field_name='asset_model__asset_type__value', lookup_expr='not_in')
+    
+    # Advanced filters for QueryBuilder - all case insensitive
+    business_unit__name = CharFilter(field_name='business_unit__name', lookup_expr='icontains')
+    business_unit__name__icontains = CharFilter(field_name='business_unit__name', lookup_expr='icontains')
+    business_unit__name__not_icontains = CharFilter(field_name='business_unit__name', lookup_expr='not_icontains')
+    business_unit__name__ne = CharFilter(field_name='business_unit__name', lookup_expr='ne')
+    business_unit__name__in = CharFilter(field_name='business_unit__name', lookup_expr='in')
+    business_unit__name__not_in = CharFilter(field_name='business_unit__name', lookup_expr='not_in')
+    
+    manufacturer__name = CharFilter(field_name='manufacturer__name', lookup_expr='icontains')
+    manufacturer__name__icontains = CharFilter(field_name='manufacturer__name', lookup_expr='icontains')
+    manufacturer__name__not_icontains = CharFilter(field_name='manufacturer__name', lookup_expr='not_icontains')
+    manufacturer__name__ne = CharFilter(field_name='manufacturer__name', lookup_expr='ne')
+    manufacturer__name__in = CharFilter(field_name='manufacturer__name', lookup_expr='in')
+    manufacturer__name__not_in = CharFilter(field_name='manufacturer__name', lookup_expr='not_in')
+    
+    asset_model__name = CharFilter(field_name='asset_model__name', lookup_expr='icontains')
+    asset_model__name__icontains = CharFilter(field_name='asset_model__name', lookup_expr='icontains')
+    asset_model__name__not_icontains = CharFilter(field_name='asset_model__name', lookup_expr='not_icontains')
+    asset_model__name__ne = CharFilter(field_name='asset_model__name', lookup_expr='ne')
+    asset_model__name__in = CharFilter(field_name='asset_model__name', lookup_expr='in')
+    asset_model__name__not_in = CharFilter(field_name='asset_model__name', lookup_expr='not_in')
+    
+    # Status filters - case insensitive
+    status__ne = CharFilter(field_name='status', lookup_expr='ne')
+    status__in = CharFilter(field_name='status', lookup_expr='in')
+    status__not_in = CharFilter(field_name='status', lookup_expr='not_in')
+    
+    asset_tag = CharFilter(field_name='asset_tag', lookup_expr='icontains')
+    asset_tag__icontains = CharFilter(field_name='asset_tag', lookup_expr='icontains')
+    asset_tag__not_icontains = CharFilter(field_name='asset_tag', lookup_expr='not_icontains')
+    asset_tag__ne = CharFilter(field_name='asset_tag', lookup_expr='ne')
+    asset_tag__in = CharFilter(field_name='asset_tag', lookup_expr='in')
+    asset_tag__not_in = CharFilter(field_name='asset_tag', lookup_expr='not_in')
+    
+    serial_number = CharFilter(field_name='serial_number', lookup_expr='icontains')
+    serial_number__icontains = CharFilter(field_name='serial_number', lookup_expr='icontains')
+    serial_number__not_icontains = CharFilter(field_name='serial_number', lookup_expr='not_icontains')
+    serial_number__ne = CharFilter(field_name='serial_number', lookup_expr='ne')
+    serial_number__in = CharFilter(field_name='serial_number', lookup_expr='in')
+    serial_number__not_in = CharFilter(field_name='serial_number', lookup_expr='not_in')
+    
+    # Cost filters - numeric, no case sensitivity needed
+    cost = NumberFilter(field_name='cost', lookup_expr='exact')
+    cost__ne = NumberFilter(field_name='cost', lookup_expr='ne')
+    cost__gt = NumberFilter(field_name='cost', lookup_expr='gt')
+    cost__gte = NumberFilter(field_name='cost', lookup_expr='gte')
+    cost__lt = NumberFilter(field_name='cost', lookup_expr='lt')
+    cost__lte = NumberFilter(field_name='cost', lookup_expr='lte')
+    cost__in = CharFilter(field_name='cost', lookup_expr='in')
+    cost__not_in = CharFilter(field_name='cost', lookup_expr='not_in')
+    
+    # Assigned to filters - case insensitive
+    assigned_to__first_name = CharFilter(field_name='assigned_to__first_name', lookup_expr='icontains')
+    assigned_to__first_name__icontains = CharFilter(field_name='assigned_to__first_name', lookup_expr='icontains')
+    assigned_to__first_name__not_icontains = CharFilter(field_name='assigned_to__first_name', lookup_expr='not_icontains')
+    assigned_to__first_name__ne = CharFilter(field_name='assigned_to__first_name', lookup_expr='ne')
+    assigned_to__first_name__in = CharFilter(field_name='assigned_to__first_name', lookup_expr='in')
+    assigned_to__first_name__not_in = CharFilter(field_name='assigned_to__first_name', lookup_expr='not_in')
+    
+    assigned_to__email = CharFilter(field_name='assigned_to__email', lookup_expr='icontains')
+    assigned_to__email__icontains = CharFilter(field_name='assigned_to__email', lookup_expr='icontains')
+    assigned_to__email__not_icontains = CharFilter(field_name='assigned_to__email', lookup_expr='not_icontains')
+    assigned_to__email__ne = CharFilter(field_name='assigned_to__email', lookup_expr='ne')
+    assigned_to__email__in = CharFilter(field_name='assigned_to__email', lookup_expr='in')
+    assigned_to__email__not_in = CharFilter(field_name='assigned_to__email', lookup_expr='not_in')
     
     class Meta:
         model = Asset
-        fields = ['status', 'business_unit', 'assigned_to', 'manufacturer', 'asset_model', 'asset_model__asset_type__value']
+        fields = [
+            'status', 'business_unit', 'assigned_to', 'manufacturer', 'asset_model', 'asset_model__asset_type__value',
+            'asset_model__asset_type__value__icontains', 'asset_model__asset_type__value__not_icontains', 
+            'asset_model__asset_type__value__ne', 'asset_model__asset_type__value__in', 'asset_model__asset_type__value__not_in',
+            'business_unit__name', 'manufacturer__name', 'asset_model__name', 'asset_tag', 'serial_number', 'cost',
+            'assigned_to__first_name', 'assigned_to__email'
+        ]
 
 class AssetViewSet(viewsets.ModelViewSet):
     queryset = Asset.objects.all()
@@ -75,29 +165,116 @@ class AssetViewSet(viewsets.ModelViewSet):
         asset_type = request.query_params.get('asset_type')
         asset_model = request.query_params.get('asset_model')
         business_unit = request.query_params.get('business_unit')
+
+        # NEW: normalize once, reuse everywhere
+        normalized_asset_type = None
+        if asset_type:
+            normalized_asset_type = asset_type.replace(' ', '_').lower()
+        
+        # Get advanced filter parameters
+        advanced_filters = {}
+        for key, value in request.query_params.items():
+            if key not in ['asset_status', 'asset_type', 'asset_model', 'business_unit']:
+                advanced_filters[key] = value
         
         # Build base asset filter (case-insensitive)
         asset_filter = Q(is_active=True)
         if asset_status:
             asset_filter &= Q(status__iexact=asset_status)
-        if asset_type:
-            asset_filter &= Q(asset_model__asset_type__value__iexact=asset_type)
+        if normalized_asset_type:  # was: if asset_type: and using raw asset_type
+            asset_filter &= Q(asset_model__asset_type__value__iexact=normalized_asset_type)
         if asset_model:
             asset_filter &= Q(asset_model=asset_model)
         if business_unit:
             asset_filter &= Q(business_unit=business_unit)
+        
+        # Apply advanced filters
+        for key, value in advanced_filters.items():
+            if '__' in key:
+                # Handle lookup expressions like 'business_unit__name__icontains'
+                field_parts = key.split('__')
+                field_name = '__'.join(field_parts[:-1])  # Remove the last part (lookup)
+                lookup_expr = field_parts[-1]
+                
+                if lookup_expr == 'icontains':
+                    asset_filter &= Q(**{f"{field_name}__icontains": value})
+                elif lookup_expr == 'not_icontains':
+                    asset_filter &= ~Q(**{f"{field_name}__icontains": value})
+                elif lookup_expr == 'ne':
+                    asset_filter &= ~Q(**{field_name: value})
+                elif lookup_expr == 'in':
+                    values = value.split(',') if ',' in value else [value]
+                    asset_filter &= Q(**{f"{field_name}__in": values})
+                elif lookup_expr == 'not_in':
+                    values = value.split(',') if ',' in value else [value]
+                    asset_filter &= ~Q(**{f"{field_name}__in": values})
+                elif lookup_expr in ['gt', 'gte', 'lt', 'lte']:
+                    asset_filter &= Q(**{f"{field_name}__{lookup_expr}": value})
+                else:
+                    # Default to exact match
+                    asset_filter &= Q(**{key: value})
+            else:
+                # Simple field match
+                asset_filter &= Q(**{key: value})
 
         # --- Asset Types with counts (via AssetModel -> Asset) ---
         # Build type-specific filter (exclude asset_model filter since we're on AssetType)
         type_filter = Q(is_active=True)
         if asset_status:
             type_filter &= Q(models__assets__status__iexact=asset_status)
-        if asset_type:
-            type_filter &= Q(value__iexact=asset_type)  # Filter by the type itself (case-insensitive)
+        if normalized_asset_type:  # was comparing to raw asset_type
+            type_filter &= Q(value__iexact=normalized_asset_type)
         if asset_model:
             type_filter &= Q(models__id=asset_model)
         if business_unit:
             type_filter &= Q(models__assets__business_unit=business_unit)
+        
+        # Apply advanced filters to type filter (affects which types are shown)
+        for key, value in advanced_filters.items():
+            if key.startswith('asset_model__') and not key.startswith('asset_model__asset_type__'):
+                # Advanced model filters affect type counts via the asset relationship
+                # Map asset_model__name to models__assets__asset_model__name
+                if key == 'asset_model__name':
+                    type_filter &= Q(models__assets__asset_model__name__icontains=value)
+                elif key == 'asset_model__name__icontains':
+                    type_filter &= Q(models__assets__asset_model__name__icontains=value)
+                elif key == 'asset_model__name__not_icontains':
+                    type_filter &= ~Q(models__assets__asset_model__name__icontains=value)
+                elif key == 'asset_model__name__ne':
+                    type_filter &= ~Q(models__assets__asset_model__name=value)
+                elif key == 'asset_model__name__in':
+                    values = value.split(',') if ',' in value else [value]
+                    type_filter &= Q(models__assets__asset_model__name__in=values)
+                elif key == 'asset_model__name__not_in':
+                    values = value.split(',') if ',' in value else [value]
+                    type_filter &= ~Q(models__assets__asset_model__name__in=values)
+                # Add more model field mappings as needed
+            elif key.startswith('asset_model__asset_type__'):
+                # Advanced asset type filters - these are already on the AssetType model
+                if key == 'asset_model__asset_type__value':
+                    type_filter &= Q(value__icontains=value)
+                elif key == 'asset_model__asset_type__value__icontains':
+                    type_filter &= Q(value__icontains=value)
+                elif key == 'asset_model__asset_type__value__not_icontains':
+                    type_filter &= ~Q(value__icontains=value)
+                elif key == 'asset_model__asset_type__value__ne':
+                    type_filter &= ~Q(value=value)
+                elif key == 'asset_model__asset_type__value__in':
+                    values = value.split(',') if ',' in value else [value]
+                    type_filter &= Q(value__in=values)
+                elif key == 'asset_model__asset_type__value__not_in':
+                    values = value.split(',') if ',' in value else [value]
+                    type_filter &= ~Q(value__in=values)
+            else:
+                # Apply other advanced filters to type filter via the asset relationship
+                if key.startswith('assigned_to__'):
+                    type_filter &= Q(**{f"models__assets__{key}": value})
+                elif key.startswith('business_unit__'):
+                    type_filter &= Q(**{f"models__assets__{key}": value})
+                elif key.startswith('manufacturer__'):
+                    type_filter &= Q(**{f"models__assets__{key}": value})
+                elif key in ['asset_tag', 'serial_number', 'cost']:
+                    type_filter &= Q(**{f"models__assets__{key}": value})
         
         types_with_counts = (
             AssetType.objects.filter(type_filter)
@@ -120,13 +297,39 @@ class AssetViewSet(viewsets.ModelViewSet):
         
         # Build the subquery with proper asset filtering (exclude status filter)
         status_count_filter = Q(is_active=True)
-        if asset_type:
-            status_count_filter &= Q(asset_model__asset_type__value__iexact=asset_type)
+        if normalized_asset_type:  # reuse normalized instead of recomputing
+            status_count_filter &= Q(asset_model__asset_type__value__iexact=normalized_asset_type)
         if asset_model:
             status_count_filter &= Q(asset_model=asset_model)
         if business_unit:
             status_count_filter &= Q(business_unit=business_unit)
         # Note: We intentionally exclude asset_status filter here
+        
+        # Apply advanced filters to status count filter
+        for key, value in advanced_filters.items():
+            if '__' in key:
+                field_parts = key.split('__')
+                field_name = '__'.join(field_parts[:-1])
+                lookup_expr = field_parts[-1]
+                
+                if lookup_expr == 'icontains':
+                    status_count_filter &= Q(**{f"{field_name}__icontains": value})
+                elif lookup_expr == 'not_icontains':
+                    status_count_filter &= ~Q(**{f"{field_name}__icontains": value})
+                elif lookup_expr == 'ne':
+                    status_count_filter &= ~Q(**{field_name: value})
+                elif lookup_expr == 'in':
+                    values = value.split(',') if ',' in value else [value]
+                    status_count_filter &= Q(**{f"{field_name}__in": values})
+                elif lookup_expr == 'not_in':
+                    values = value.split(',') if ',' in value else [value]
+                    status_count_filter &= ~Q(**{f"{field_name}__in": values})
+                elif lookup_expr in ['gt', 'gte', 'lt', 'lte']:
+                    status_count_filter &= Q(**{f"{field_name}__{lookup_expr}": value})
+                else:
+                    status_count_filter &= Q(**{key: value})
+            else:
+                status_count_filter &= Q(**{key: value})
         
         asset_count_subq = (
             Asset.objects.filter(status_count_filter & Q(status=OuterRef('value')))
@@ -148,12 +351,58 @@ class AssetViewSet(viewsets.ModelViewSet):
         model_filter = Q(is_active=True)
         if asset_status:
             model_filter &= Q(assets__status__iexact=asset_status)
-        if asset_type:
-            model_filter &= Q(asset_type__value__iexact=asset_type)
+        if normalized_asset_type:  # reuse normalized instead of recomputing
+            model_filter &= Q(asset_type__value__iexact=normalized_asset_type)
         if asset_model:
-            model_filter &= Q(id=asset_model)  # Filter by the model itself
+            model_filter &= Q(id=asset_model)
         if business_unit:
             model_filter &= Q(assets__business_unit=business_unit)
+        
+        # Apply advanced filters to model filter (affects which models are shown)
+        for key, value in advanced_filters.items():
+            if key.startswith('asset_model__') and not key.startswith('asset_model__asset_type__'):
+                # Advanced model filters - these are directly on the AssetModel
+                if key == 'asset_model__name':
+                    model_filter &= Q(name__icontains=value)
+                elif key == 'asset_model__name__icontains':
+                    model_filter &= Q(name__icontains=value)
+                elif key == 'asset_model__name__not_icontains':
+                    model_filter &= ~Q(name__icontains=value)
+                elif key == 'asset_model__name__ne':
+                    model_filter &= ~Q(name=value)
+                elif key == 'asset_model__name__in':
+                    values = value.split(',') if ',' in value else [value]
+                    model_filter &= Q(name__in=values)
+                elif key == 'asset_model__name__not_in':
+                    values = value.split(',') if ',' in value else [value]
+                    model_filter &= ~Q(name__in=values)
+                # Add more model field mappings as needed
+            elif key.startswith('asset_model__asset_type__'):
+                # Advanced asset type filters affect model counts
+                if key == 'asset_model__asset_type__value':
+                    model_filter &= Q(asset_type__value__icontains=value)
+                elif key == 'asset_model__asset_type__value__icontains':
+                    model_filter &= Q(asset_type__value__icontains=value)
+                elif key == 'asset_model__asset_type__value__not_icontains':
+                    model_filter &= ~Q(asset_type__value__icontains=value)
+                elif key == 'asset_model__asset_type__value__ne':
+                    model_filter &= ~Q(asset_type__value=value)
+                elif key == 'asset_model__asset_type__value__in':
+                    values = value.split(',') if ',' in value else [value]
+                    model_filter &= Q(asset_type__value__in=values)
+                elif key == 'asset_model__asset_type__value__not_in':
+                    values = value.split(',') if ',' in value else [value]
+                    model_filter &= ~Q(asset_type__value__in=values)
+            else:
+                # Apply other advanced filters to model filter via the asset relationship
+                if key.startswith('assigned_to__'):
+                    model_filter &= Q(**{f"assets__{key}": value})
+                elif key.startswith('business_unit__'):
+                    model_filter &= Q(**{f"assets__{key}": value})
+                elif key.startswith('manufacturer__'):
+                    model_filter &= Q(**{f"assets__{key}": value})
+                elif key in ['asset_tag', 'serial_number', 'cost']:
+                    model_filter &= Q(**{f"assets__{key}": value})
             
         models_with_counts = (
             AssetModel.objects.filter(model_filter)

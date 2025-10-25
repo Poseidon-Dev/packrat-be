@@ -106,6 +106,42 @@ class AssetFilterSet(FilterSet):
     assigned_to__email__in = CharFilter(field_name='assigned_to__email', lookup_expr='in')
     assigned_to__email__not_in = CharFilter(field_name='assigned_to__email', lookup_expr='not_in')
     
+    # Specification filters - case insensitive
+    cpu = CharFilter(field_name='cpu', lookup_expr='icontains')
+    cpu__icontains = CharFilter(field_name='cpu', lookup_expr='icontains')
+    cpu__not_icontains = CharFilter(field_name='cpu', lookup_expr='not_icontains')
+    cpu__ne = CharFilter(field_name='cpu', lookup_expr='ne')
+    cpu__in = CharFilter(field_name='cpu', lookup_expr='in')
+    cpu__not_in = CharFilter(field_name='cpu', lookup_expr='not_in')
+    
+    operating_system = CharFilter(field_name='operating_system', lookup_expr='icontains')
+    operating_system__icontains = CharFilter(field_name='operating_system', lookup_expr='icontains')
+    operating_system__not_icontains = CharFilter(field_name='operating_system', lookup_expr='not_icontains')
+    operating_system__ne = CharFilter(field_name='operating_system', lookup_expr='ne')
+    operating_system__in = CharFilter(field_name='operating_system', lookup_expr='in')
+    operating_system__not_in = CharFilter(field_name='operating_system', lookup_expr='not_in')
+    
+    ram = CharFilter(field_name='ram', lookup_expr='icontains')
+    ram__icontains = CharFilter(field_name='ram', lookup_expr='icontains')
+    ram__not_icontains = CharFilter(field_name='ram', lookup_expr='not_icontains')
+    ram__ne = CharFilter(field_name='ram', lookup_expr='ne')
+    ram__in = CharFilter(field_name='ram', lookup_expr='in')
+    ram__not_in = CharFilter(field_name='ram', lookup_expr='not_in')
+    
+    storage = CharFilter(field_name='storage', lookup_expr='icontains')
+    storage__icontains = CharFilter(field_name='storage', lookup_expr='icontains')
+    storage__not_icontains = CharFilter(field_name='storage', lookup_expr='not_icontains')
+    storage__ne = CharFilter(field_name='storage', lookup_expr='ne')
+    storage__in = CharFilter(field_name='storage', lookup_expr='in')
+    storage__not_in = CharFilter(field_name='storage', lookup_expr='not_in')
+    
+    screen_size = CharFilter(field_name='screen_size', lookup_expr='icontains')
+    screen_size__icontains = CharFilter(field_name='screen_size', lookup_expr='icontains')
+    screen_size__not_icontains = CharFilter(field_name='screen_size', lookup_expr='not_icontains')
+    screen_size__ne = CharFilter(field_name='screen_size', lookup_expr='ne')
+    screen_size__in = CharFilter(field_name='screen_size', lookup_expr='in')
+    screen_size__not_in = CharFilter(field_name='screen_size', lookup_expr='not_in')
+    
     class Meta:
         model = Asset
         fields = [

@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 import uuid
+from simple_history.models import HistoricalRecords
 
 # Create your models here.
 
@@ -18,6 +19,8 @@ class AssetType(models.Model):
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
     
+    history = HistoricalRecords()
+    
     class Meta:
         ordering = ['display_order', 'label']
     
@@ -32,6 +35,8 @@ class AssetTypeGroup(models.Model):
     is_active = models.BooleanField(default=True)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['display_order', 'group_name']
@@ -52,6 +57,8 @@ class AssetStatus(models.Model):
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
     
+    history = HistoricalRecords()
+    
     class Meta:
         ordering = ['display_order', 'label']
     
@@ -66,6 +73,8 @@ class AssetStatusGrouping(models.Model):
     is_active = models.BooleanField(default=True)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['display_order', 'group_name']
@@ -89,6 +98,8 @@ class AssetModel(models.Model):
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
     
+    history = HistoricalRecords()
+    
     class Meta:
         ordering = ['name']
     
@@ -105,6 +116,8 @@ class AccessoryType(models.Model):
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
     
+    history = HistoricalRecords()
+    
     class Meta:
         ordering = ['display_order', 'label']
     
@@ -120,6 +133,8 @@ class AccessoryGrouping(models.Model):
     status = models.CharField(max_length=50, default='active')
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['-assigned_date']
@@ -199,6 +214,8 @@ class Asset(models.Model):
     is_active = models.BooleanField(default=True)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['asset_tag']

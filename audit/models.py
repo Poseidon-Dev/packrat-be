@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 import uuid
+from simple_history.models import HistoricalRecords
 
 class AuditTrail(models.Model):
     id = models.CharField(max_length=50, primary_key=True)
@@ -16,6 +17,8 @@ class AuditTrail(models.Model):
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.TextField(blank=True)
     created_date = models.DateTimeField(default=timezone.now)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['-timestamp']
@@ -58,6 +61,8 @@ class Alert(models.Model):
     resolution_notes = models.TextField(blank=True)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['-created_date']

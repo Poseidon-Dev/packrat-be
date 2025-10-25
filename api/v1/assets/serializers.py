@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from assets.models import AssetType, AssetTypeGroup, AssetStatus, AssetStatusGrouping, AssetModel, AccessoryType, AccessoryGrouping, Asset
+from simple_history.models import HistoricalRecords
 
 class AssetTypeSerializer(serializers.ModelSerializer):
     asset_count = serializers.IntegerField(read_only=True)
@@ -57,6 +58,9 @@ class AssetSerializer(serializers.ModelSerializer):
     assigned_to_name = serializers.CharField(source='assigned_to.first_name', read_only=True)
     assigned_to_last_name = serializers.CharField(source='assigned_to.last_name', read_only=True)
     assigned_to_email = serializers.CharField(source='assigned_to.email', read_only=True)
+    
+    # History data - removed to prevent JSON serialization issues
+    # history = serializers.SerializerMethodField()
     
     # Explicit writable fields for updates
     asset_model_id = serializers.CharField(write_only=True, required=False)
@@ -132,7 +136,33 @@ class AssetSerializer(serializers.ModelSerializer):
                 'business_unit': obj.assigned_to.business_unit.id if obj.assigned_to.business_unit else None,
                 'is_active': obj.assigned_to.is_active
             }
-            return None
+        return None
+    
+    # History methods removed to prevent JSON serialization issues
+    # def get_history(self, obj):
+    #     """Get the history of changes for this asset"""
+    #     history_records = obj.history.all()[:10]  # Get last 10 history records
+    #     return [
+    #         {
+    #             'id': record.history_id,
+    #             'history_date': record.history_date,
+    #             'history_type': record.history_type,
+    #             'history_user': record.history_user_id if hasattr(record, 'history_user_id') else None,
+    #             'changes': self._get_changes(record) if hasattr(record, 'diff_against') else {}
+    #         }
+    #         for record in history_records
+    #     ]
+    # 
+    # def _get_changes(self, record):
+    #     """Extract changes between this record and the previous one"""
+    #     try:
+    #         if hasattr(record, 'diff_against'):
+    #             prev_record = record.get_previous_by_history_date()
+    #             if prev_record:
+    #                 return record.diff_against(prev_record)
+    #     except:
+    #         pass
+    #     return {}
     
     def create(self, validated_data):
         # Handle ID fields by converting them to proper foreign key assignments
@@ -194,18 +224,14 @@ class AssetSerializer(serializers.ModelSerializer):
         return asset
     
     def update(self, instance, validated_data):
-        # Handle ID fields by converting them to proper foreign key assignments
+        # Handle asset_model_id separately
         asset_model_id = validated_data.pop('asset_model_id', None)
-        assigned_to_id = validated_data.pop('assigned_to_id', None)
-        business_unit_id = validated_data.pop('business_unit_id', None)
-        manufacturer_id = validated_data.pop('manufacturer_id', None)
-        device_quality_id = validated_data.pop('device_quality_id', None)
         
         # Update the instance with the remaining fields
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         
-        # Set foreign key relationships by resolving the IDs
+        # Set asset_model if provided
         if asset_model_id is not None:
             try:
                 from assets.models import AssetModel
@@ -215,41 +241,61 @@ class AssetSerializer(serializers.ModelSerializer):
             except AssetModel.DoesNotExist:
                 print(f"Serializer: AssetModel {asset_model_id} not found")
         
-        if assigned_to_id is not None:
-            try:
-                from employees.models import Employee
-                employee = Employee.objects.get(id=assigned_to_id)
-                instance.assigned_to = employee
-                print(f"Serializer: Set assigned_to to {employee.first_name} {employee.last_name} (ID: {employee.id})")
-            except Employee.DoesNotExist:
-                print(f"Serializer: Employee {assigned_to_id} not found")
+        # Handle assigned_to - allow clearing (setting to None)
+        if 'assigned_to' in validated_data:
+            if validated_data['assigned_to'] is None:
+                instance.assigned_to = None
+                print(f"Serializer: Cleared assigned_to")
+            else:
+                try:
+                    from employees.models import Employee
+                    employee = Employee.objects.get(id=validated_data['assigned_to'])
+                    instance.assigned_to = employee
+                    print(f"Serializer: Set assigned_to to {employee.first_name} {employee.last_name} (ID: {employee.id})")
+                except Employee.DoesNotExist:
+                    print(f"Serializer: Employee {validated_data['assigned_to']} not found")
         
-        if business_unit_id is not None:
-            try:
-                from business_units.models import BusinessUnit
-                business_unit = BusinessUnit.objects.get(id=business_unit_id)
-                instance.business_unit = business_unit
-                print(f"Serializer: Set business_unit to {business_unit.name} (ID: {business_unit.id})")
-            except BusinessUnit.DoesNotExist:
-                print(f"Serializer: BusinessUnit {business_unit_id} not found")
+        # Handle business_unit - allow clearing (setting to None)
+        if 'business_unit' in validated_data:
+            if validated_data['business_unit'] is None:
+                instance.business_unit = None
+                print(f"Serializer: Cleared business_unit")
+            else:
+                try:
+                    from business_units.models import BusinessUnit
+                    business_unit = BusinessUnit.objects.get(id=validated_data['business_unit'])
+                    instance.business_unit = business_unit
+                    print(f"Serializer: Set business_unit to {business_unit.name} (ID: {business_unit.id})")
+                except BusinessUnit.DoesNotExist:
+                    print(f"Serializer: BusinessUnit {validated_data['business_unit']} not found")
         
-        if manufacturer_id is not None:
-            try:
-                from manufacturers.models import Manufacturer
-                manufacturer = Manufacturer.objects.get(id=manufacturer_id)
-                instance.manufacturer = manufacturer
-                print(f"Serializer: Set manufacturer to {manufacturer.name} (ID: {manufacturer.id})")
-            except Manufacturer.DoesNotExist:
-                print(f"Serializer: Manufacturer {manufacturer_id} not found")
+        # Handle manufacturer - allow clearing (setting to None)
+        if 'manufacturer' in validated_data:
+            if validated_data['manufacturer'] is None:
+                instance.manufacturer = None
+                print(f"Serializer: Cleared manufacturer")
+            else:
+                try:
+                    from manufacturers.models import Manufacturer
+                    manufacturer = Manufacturer.objects.get(id=validated_data['manufacturer'])
+                    instance.manufacturer = manufacturer
+                    print(f"Serializer: Set manufacturer to {manufacturer.name} (ID: {manufacturer.id})")
+                except Manufacturer.DoesNotExist:
+                    print(f"Serializer: Manufacturer {validated_data['manufacturer']} not found")
         
-        if device_quality_id is not None:
-            try:
-                from manufacturers.models import DeviceQuality
-                device_quality = DeviceQuality.objects.get(id=device_quality_id)
-                instance.device_quality = device_quality
-                print(f"Serializer: Set device_quality to {device_quality.label} (ID: {device_quality.id})")
-            except DeviceQuality.DoesNotExist:
-                print(f"Serializer: DeviceQuality {device_quality_id} not found")
+        # Handle device_quality - allow clearing (setting to None)
+        if 'device_quality' in validated_data:
+            if validated_data['device_quality'] is None:
+                instance.device_quality = None
+                print(f"Serializer: Cleared device_quality")
+            else:
+                try:
+                    from manufacturers.models import DeviceQuality
+                    device_quality = DeviceQuality.objects.get(id=validated_data['device_quality'])
+                    instance.device_quality = device_quality
+                    print(f"Serializer: Set device_quality to {device_quality.label} (ID: {device_quality.id})")
+                except DeviceQuality.DoesNotExist:
+                    print(f"Serializer: DeviceQuality {validated_data['device_quality']} not found")
         
         instance.save()
         return instance

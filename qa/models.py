@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 import uuid
+from simple_history.models import HistoricalRecords
 
 class QATemplate(models.Model):
     id = models.CharField(max_length=50, primary_key=True)
@@ -10,6 +11,8 @@ class QATemplate(models.Model):
     is_active = models.BooleanField(default=True)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['name']
@@ -27,6 +30,8 @@ class QAChecklistItem(models.Model):
     is_active = models.BooleanField(default=True)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['display_order', 'item_name']
@@ -53,6 +58,8 @@ class QAInstance(models.Model):
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
     
+    history = HistoricalRecords()
+    
     class Meta:
         ordering = ['-qa_date']
     
@@ -76,6 +83,8 @@ class QAResult(models.Model):
     test_date = models.DateTimeField(default=timezone.now)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['test_date']

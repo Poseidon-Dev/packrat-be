@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 import uuid
+from simple_history.models import HistoricalRecords
 
 class Employee(models.Model):
     id = models.CharField(max_length=50, primary_key=True)
@@ -25,6 +26,8 @@ class Employee(models.Model):
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
     
+    history = HistoricalRecords()
+    
     class Meta:
         ordering = ['last_name', 'first_name']
     
@@ -40,6 +43,8 @@ class EmployeeStatus(models.Model):
     display_order = models.IntegerField(default=0)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
+    
+    history = HistoricalRecords()
     
     class Meta:
         ordering = ['display_order', 'label']

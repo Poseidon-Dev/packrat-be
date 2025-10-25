@@ -290,7 +290,7 @@ class AssetViewSet(viewsets.ModelViewSet):
         type_filter = Q(is_active=True)
         
         # Exclude retired assets by default
-        type_filter &= ~Q(models__assets__status='retired')
+        # type_filter &= ~Q(models__assets__status__iexact='retired')
         
         if asset_status:
             type_filter &= Q(models__assets__status__iexact=asset_status)
@@ -371,7 +371,7 @@ class AssetViewSet(viewsets.ModelViewSet):
         status_count_filter = Q(is_active=True)
         
         # Exclude retired assets by default
-        status_count_filter &= ~Q(status='retired')
+        status_count_filter &= ~Q(status__iexact='retired')
         
         if normalized_asset_type:  # reuse normalized instead of recomputing
             status_count_filter &= Q(asset_model__asset_type__value__iexact=normalized_asset_type)
@@ -427,7 +427,7 @@ class AssetViewSet(viewsets.ModelViewSet):
         model_filter = Q(is_active=True)
         
         # Exclude retired assets by default
-        model_filter &= ~Q(assets__status='retired')
+        # model_filter &= ~Q(assets__status__iexact='retired')
         
         if asset_status:
             model_filter &= Q(assets__status__iexact=asset_status)

@@ -162,6 +162,20 @@ class AssetViewSet(viewsets.ModelViewSet):
     ordering_fields = ['created_date', 'updated_date', 'name', 'asset_tag']
     ordering = ['-created_date']
 
+    def get_queryset(self):
+        """
+        Exclude retired assets by default unless explicitly requested
+        """
+        queryset = Asset.objects.all()
+        
+        # Check if user wants to include retired assets
+        include_retired = self.request.query_params.get('include_retired', 'false').lower() == 'true'
+        
+        if not include_retired:
+            queryset = queryset.exclude(status='retired')
+        
+        return queryset
+
     def update(self, request, *args, **kwargs):
         print(f"=== ASSET UPDATE DEBUG ===")
         print(f"Asset ID: {kwargs.get('pk')}")
@@ -274,6 +288,10 @@ class AssetViewSet(viewsets.ModelViewSet):
         # --- Asset Types with counts (via AssetModel -> Asset) ---
         # Build type-specific filter (exclude asset_model filter since we're on AssetType)
         type_filter = Q(is_active=True)
+        
+        # Exclude retired assets by default
+        type_filter &= ~Q(models__assets__status='retired')
+        
         if asset_status:
             type_filter &= Q(models__assets__status__iexact=asset_status)
         if normalized_asset_type:  # was comparing to raw asset_type
@@ -351,6 +369,10 @@ class AssetViewSet(viewsets.ModelViewSet):
         
         # Build the subquery with proper asset filtering (exclude status filter)
         status_count_filter = Q(is_active=True)
+        
+        # Exclude retired assets by default
+        status_count_filter &= ~Q(status='retired')
+        
         if normalized_asset_type:  # reuse normalized instead of recomputing
             status_count_filter &= Q(asset_model__asset_type__value__iexact=normalized_asset_type)
         if asset_model:
@@ -403,6 +425,10 @@ class AssetViewSet(viewsets.ModelViewSet):
         # --- Asset Models with counts (direct reverse FK to Asset) ---
         # Build model-specific filter
         model_filter = Q(is_active=True)
+        
+        # Exclude retired assets by default
+        model_filter &= ~Q(assets__status='retired')
+        
         if asset_status:
             model_filter &= Q(assets__status__iexact=asset_status)
         if normalized_asset_type:  # reuse normalized instead of recomputing

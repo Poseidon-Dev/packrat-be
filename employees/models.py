@@ -9,7 +9,7 @@ class Employee(models.Model):
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
     email = models.EmailField(unique=True)
-    status = models.CharField(max_length=50, default='active')
+    employee_status = models.ForeignKey('EmployeeStatus', on_delete=models.PROTECT, null=True, blank=True, related_name='employees')
     business_unit = models.ForeignKey('business_units.BusinessUnit', on_delete=models.CASCADE, related_name='employees')
     department = models.CharField(max_length=200, blank=True)
     position = models.CharField(max_length=200, blank=True)
@@ -22,7 +22,6 @@ class Employee(models.Model):
     office_location = models.CharField(max_length=200, blank=True)
     badge_id = models.CharField(max_length=50, blank=True)
     access_level = models.CharField(max_length=50, default='Standard')
-    is_active = models.BooleanField(default=True)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
     

@@ -134,7 +134,8 @@ class AssetSerializer(serializers.ModelSerializer):
                 'position': obj.assigned_to.position,
                 'department': obj.assigned_to.department,
                 'business_unit': obj.assigned_to.business_unit.id if obj.assigned_to.business_unit else None,
-                'is_active': obj.assigned_to.is_active
+                'employee_status': obj.assigned_to.employee_status.value if obj.assigned_to.employee_status else None,
+                'employee_status_label': obj.assigned_to.employee_status.label if obj.assigned_to.employee_status else None
             }
         return None
     

@@ -31,6 +31,8 @@ class AssetStatusGroupingSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class AssetModelSerializer(serializers.ModelSerializer):
+    manufacturer_name = serializers.CharField(source='manufacturer.name', read_only=True)
+
     class Meta:
         model = AssetModel
         fields = '__all__'
@@ -54,6 +56,7 @@ class AssetSerializer(serializers.ModelSerializer):
     manufacturer_name = serializers.CharField(source='manufacturer.name', read_only=True)
     asset_model_name = serializers.CharField(source='asset_model.name', read_only=True)
     business_unit_name = serializers.CharField(source='business_unit.name', read_only=True)
+    device_quality = serializers.CharField(source='device_quality.id', read_only=True)
     device_quality_name = serializers.CharField(source='device_quality.label', read_only=True)
     assigned_to_name = serializers.CharField(source='assigned_to.first_name', read_only=True)
     assigned_to_last_name = serializers.CharField(source='assigned_to.last_name', read_only=True)
@@ -67,7 +70,8 @@ class AssetSerializer(serializers.ModelSerializer):
     assigned_to_id = serializers.CharField(write_only=True, required=False)
     business_unit_id = serializers.CharField(write_only=True, required=False)
     manufacturer_id = serializers.CharField(write_only=True, required=False)
-    device_quality_id = serializers.CharField(write_only=True, required=False)
+    # Expose device_quality_id for both read and write
+    # device_quality_id = serializers.CharField(source='device_quality_id', required=False)
     
     # Full related objects for complete detail view (read-only)
     manufacturer_detail = serializers.SerializerMethodField()
@@ -93,7 +97,8 @@ class AssetSerializer(serializers.ModelSerializer):
                 'id': obj.asset_model.id,
                 'name': obj.asset_model.name,
                 'model_number': obj.asset_model.model_number,
-                'manufacturer_id': obj.asset_model.manufacturer_id,
+                'manufacturer_id': getattr(obj.asset_model, 'manufacturer_id', None),
+                'manufacturer_name': obj.asset_model.manufacturer.name if getattr(obj.asset_model, 'manufacturer', None) else None,
                 'asset_type': obj.asset_model.asset_type.value if hasattr(obj.asset_model.asset_type, 'value') else str(obj.asset_model.asset_type) if obj.asset_model.asset_type else None,
                 'is_active': obj.asset_model.is_active
             }
@@ -329,11 +334,12 @@ class AssetStatusWithCountSerializer(serializers.ModelSerializer):
 
 class AssetModelWithCountSerializer(serializers.ModelSerializer):
     asset_count = serializers.IntegerField(read_only=True)
+    manufacturer_name = serializers.CharField(source='manufacturer.name', read_only=True)
 
     class Meta:
         model = AssetModel
         fields = [
-            'id', 'name', 'manufacturer_id', 'asset_type', 'model_number',
+            'id', 'name', 'manufacturer_id', 'manufacturer_name', 'asset_type', 'model_number',
             'description', 'specifications', 'pricing', 'warranty_duration_months',
             'eol_date', 'support_end_date', 'is_active', 'created_date',
             'updated_date', 'asset_count'

@@ -85,7 +85,7 @@ class AssetStatusGrouping(models.Model):
 class AssetModel(models.Model):
     id = models.CharField(max_length=50, primary_key=True)
     name = models.CharField(max_length=300)
-    manufacturer_id = models.CharField(max_length=50)
+    manufacturer = models.ForeignKey('manufacturers.Manufacturer', on_delete=models.CASCADE, related_name='asset_models')
     asset_type = models.ForeignKey(AssetType, on_delete=models.CASCADE, related_name='models')
     model_number = models.CharField(max_length=100)
     description = models.TextField(blank=True)
@@ -152,6 +152,11 @@ class Asset(models.Model):
         ('retired', 'Retired'),
         ('lost', 'Lost'),
         ('stolen', 'Stolen'),
+        ('in_staging', 'In Staging'),
+        ('awaiting_qa', 'Awaiting QA'),
+        ('in_qa', 'In QA'),
+        ('awaiting_shipping', 'Awaiting Shipping'),
+        ('in_shipping', 'In Shipping'),
     ]
     
     id = models.CharField(max_length=50, primary_key=True)

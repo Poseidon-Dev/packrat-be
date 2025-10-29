@@ -499,6 +499,134 @@ class AssetViewSet(viewsets.ModelViewSet):
             'asset_models': AssetModelWithCountSerializer(models_with_counts, many=True).data,
         })
 
+    @action(detail=False, methods=['get'], url_path='staged', url_name='staged')
+    def staged_assets(self, request):
+        """
+        Get all assets in staging status grouped by assigned employee
+        Returns:
+        - groupings: List of employee groupings with their assets
+        - total_groupings: Count of unique employees with staged assets
+        - total_assets: Total count of staged assets
+        """
+        from employees.models import Employee
+        
+        # Get all assets in staging status with their assigned employee
+        staged_assets = Asset.objects.filter(
+            status='in_staging',
+            is_active=True
+        ).select_related('assigned_to', 'asset_model', 'asset_model__asset_type', 'business_unit')
+        
+        # Group by assigned employee
+        groupings = {}
+        for asset in staged_assets:
+            employee_id = asset.assigned_to.id if asset.assigned_to else 'unassigned'
+            
+            if employee_id not in groupings:
+                groupings[employee_id] = {
+                    'employee': {
+                        'id': asset.assigned_to.id if asset.assigned_to else None,
+                        'first_name': asset.assigned_to.first_name if asset.assigned_to else 'Unassigned',
+                        'last_name': asset.assigned_to.last_name if asset.assigned_to else '',
+                        'email': asset.assigned_to.email if asset.assigned_to else '',
+                        'employee_id': asset.assigned_to.employee_id if asset.assigned_to else '',
+                        'business_unit_name': asset.assigned_to.business_unit.name if asset.assigned_to and asset.assigned_to.business_unit else '',
+                    },
+                    'assets': []
+                }
+            
+            # Add asset data
+            groupings[employee_id]['assets'].append({
+                'id': asset.id,
+                'asset_tag': asset.asset_tag,
+                'name': asset.name,
+                'serial_number': asset.serial_number,
+                'status': asset.status,
+                'asset_model': {
+                    'id': asset.asset_model.id if asset.asset_model else None,
+                    'name': asset.asset_model.name if asset.asset_model else 'Unknown Model',
+                    'asset_type': {
+                        'value': asset.asset_model.asset_type.value if asset.asset_model and asset.asset_model.asset_type else 'unknown',
+                        'label': asset.asset_model.asset_type.label if asset.asset_model and asset.asset_model.asset_type else 'Unknown Type'
+                    }
+                } if asset.asset_model else None,
+                'location': asset.location,
+                'created_date': asset.created_date.isoformat() if asset.created_date else None,
+                'updated_date': asset.updated_date.isoformat() if asset.updated_date else None,
+            })
+        
+        # Convert to list format
+        groupings_list = list(groupings.values())
+        
+        return Response({
+            'groupings': groupings_list,
+            'total_groupings': len(groupings_list),
+            'total_assets': sum(len(group['assets']) for group in groupings_list)
+        })
+
+    @action(detail=False, methods=['get'], url_path='provisioning-queue', url_name='provisioning_queue')
+    def provisioning_queue(self, request):
+        """
+        Get all assets in pending_qa or in_qa status grouped by assigned employee
+        Returns:
+        - groupings: List of employee groupings with their assets
+        - total_groupings: Count of unique employees with assets in queue
+        - total_assets: Total count of assets in queue
+        """
+        from employees.models import Employee
+        
+        # Get all assets in pending_qa or in_qa status with their assigned employee
+        queue_assets = Asset.objects.filter(
+            status__in=['pending_qa', 'in_qa'],
+            is_active=True
+        ).select_related('assigned_to', 'asset_model', 'asset_model__asset_type', 'business_unit')
+        
+        # Group by assigned employee
+        groupings = {}
+        for asset in queue_assets:
+            employee_id = asset.assigned_to.id if asset.assigned_to else 'unassigned'
+            
+            if employee_id not in groupings:
+                groupings[employee_id] = {
+                    'employee': {
+                        'id': asset.assigned_to.id if asset.assigned_to else None,
+                        'first_name': asset.assigned_to.first_name if asset.assigned_to else 'Unassigned',
+                        'last_name': asset.assigned_to.last_name if asset.assigned_to else '',
+                        'email': asset.assigned_to.email if asset.assigned_to else '',
+                        'employee_id': asset.assigned_to.employee_id if asset.assigned_to else '',
+                        'business_unit_name': asset.assigned_to.business_unit.name if asset.assigned_to and asset.assigned_to.business_unit else '',
+                    },
+                    'assets': []
+                }
+            
+            # Add asset data
+            groupings[employee_id]['assets'].append({
+                'id': asset.id,
+                'asset_tag': asset.asset_tag,
+                'name': asset.name,
+                'serial_number': asset.serial_number,
+                'status': asset.status,
+                'asset_model': {
+                    'id': asset.asset_model.id if asset.asset_model else None,
+                    'name': asset.asset_model.name if asset.asset_model else 'Unknown Model',
+                    'asset_type': {
+                        'value': asset.asset_model.asset_type.value if asset.asset_model and asset.asset_model.asset_type else 'unknown',
+                        'label': asset.asset_model.asset_type.label if asset.asset_model and asset.asset_model.asset_type else 'Unknown Type'
+                    }
+                } if asset.asset_model else None,
+                'location': asset.location,
+                'created_date': asset.created_date.isoformat() if asset.created_date else None,
+                'updated_date': asset.updated_date.isoformat() if asset.updated_date else None,
+            })
+        
+        # Convert to list format
+        groupings_list = list(groupings.values())
+        
+        return Response({
+            'groupings': groupings_list,
+            'total_groupings': len(groupings_list),
+            'total_assets': sum(len(group['assets']) for group in groupings_list)
+        })
+
 class AssetTypeViewSet(viewsets.ModelViewSet):
     queryset = AssetType.objects.all()
     serializer_class = AssetTypeSerializer

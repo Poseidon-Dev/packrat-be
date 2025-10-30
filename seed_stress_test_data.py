@@ -256,7 +256,7 @@ def create_stress_test_data():
             }
         )
         employees.append(employee)
-
+        
     # Create 1000 Assets with proper status distribution and assignments
     print("💻 Creating 1000 assets...")
     assets = []
@@ -433,7 +433,7 @@ def create_stress_test_data():
             }
         )
         assets.append(asset)
-
+        
     print("✅ Stress test data created successfully!")
     print(f"📊 Final Summary:")
     print(f"  - {Employee.objects.count()} employees")

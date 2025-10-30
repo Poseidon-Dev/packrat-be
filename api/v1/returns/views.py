@@ -7,7 +7,7 @@ class ReturnTemplateViewSet(viewsets.ModelViewSet):
     queryset = ReturnTemplate.objects.all()
     serializer_class = ReturnTemplateSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['is_active', 'asset_type']
+    filterset_fields = ['is_active', 'asset_types']
     search_fields = ['name', 'description']
     ordering_fields = ['name', 'created_date']
     ordering = ['name']

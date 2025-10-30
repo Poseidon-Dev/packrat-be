@@ -7,7 +7,7 @@ class QATemplate(models.Model):
     id = models.CharField(max_length=50, primary_key=True)
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    asset_type = models.ForeignKey('assets.AssetType', on_delete=models.CASCADE, related_name='qa_templates')
+    asset_types = models.ManyToManyField('assets.AssetType', related_name='qa_templates')
     is_active = models.BooleanField(default=True)
     created_date = models.DateTimeField(default=timezone.now)
     updated_date = models.DateTimeField(auto_now=True)
@@ -16,6 +16,11 @@ class QATemplate(models.Model):
     
     class Meta:
         ordering = ['name']
+    
+    def save(self, *args, **kwargs):
+        if not self.id:
+            self.id = f"qa-template-{uuid.uuid4().hex[:8]}"
+        super().save(*args, **kwargs)
     
     def __str__(self):
         return self.name
@@ -35,6 +40,11 @@ class QAChecklistItem(models.Model):
     
     class Meta:
         ordering = ['display_order', 'item_name']
+    
+    def save(self, *args, **kwargs):
+        if not self.id:
+            self.id = f"qa-item-{uuid.uuid4().hex[:8]}"
+        super().save(*args, **kwargs)
     
     def __str__(self):
         return self.item_name
@@ -63,6 +73,11 @@ class QAInstance(models.Model):
     class Meta:
         ordering = ['-qa_date']
     
+    def save(self, *args, **kwargs):
+        if not self.id:
+            self.id = f"qa-instance-{uuid.uuid4().hex[:8]}"
+        super().save(*args, **kwargs)
+    
     def __str__(self):
         return f"QA {self.id} - {self.asset}"
 
@@ -88,6 +103,11 @@ class QAResult(models.Model):
     
     class Meta:
         ordering = ['test_date']
+    
+    def save(self, *args, **kwargs):
+        if not self.id:
+            self.id = f"qa-result-{uuid.uuid4().hex[:8]}"
+        super().save(*args, **kwargs)
     
     def __str__(self):
         return f"{self.qa_instance} - {self.checklist_item.item_name}"
